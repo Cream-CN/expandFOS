@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>expandFOS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h3>FOS 2.0 展开器</h3>
+
+<div class="bar">
+    记号 <select id="notation"></select>
+    <button type="button" id="btn-init">重置为默认初值</button>
+    <button type="button" id="btn-clear">清空</button>
+</div>
+
+<div class="bar">
+    预设 <select id="preset"></select>
+    <button type="button" id="btn-add-preset">加入树</button>
+</div>
+
+<div class="bar">
+    自定义 <input type="text" id="custom-expr" size="40">
+    <button type="button" id="btn-add-custom">加入树</button>
+</div>
+
+<div class="bar">
+    点表达式时展开方式：
+    <label><input type="radio" name="tier" value="0" checked> 单次</label>
+    <label><input type="radio" name="tier" value="1"> 单层</label>
+    <span id="msg"></span>
+</div>
+
+<hr>
+
+<table class="main-table" cellspacing="0">
+    <tr>
+        <td class="col-tree">
+            <fieldset>
+                <legend>树（按列表顺序排列，点表达式即可展开）</legend>
+                <div id="tree"></div>
+            </fieldset>
+        </td>
+        <td class="col-side">
+            <fieldset>
+                <legend>选中节点</legend>
+                <div id="node-info">未选中</div>
+                <div class="btn-row">
+                    <button type="button" id="btn-node-single">单次展开</button>
+                    <button type="button" id="btn-node-tier1">单层展开</button>
+                    <button type="button" id="btn-node-std">标准性</button>
+                    <button type="button" id="btn-node-del">删除</button>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>基本列</legend>
+                <div class="bar">
+                    前 <input type="number" id="fs-num" value="6" min="1" max="30"> 项
+                    <button type="button" id="btn-fs">重新计算</button>
+                    <label><input type="checkbox" id="fs-auto" checked> 选中时自动算</label>
+                </div>
+                <div class="bar">
+                    基本列变体 <select id="fs-variant"></select>
+                </div>
+                <table id="fs-table" class="data-table" cellspacing="0"></table>
+            </fieldset>
+
+            <fieldset>
+                <legend>列表形式（先根遍历）</legend>
+                <div id="flat-list" class="flat-list"></div>
+            </fieldset>
+        </td>
+    </tr>
+</table>
+
+<script src="js/tree.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

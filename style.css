@@ -1,0 +1,140 @@
+body {
+    font: 13px/1.5 Tahoma, "宋体", sans-serif;
+    color: #222;
+    background: #fff;
+    margin: 10px;
+}
+
+h3 {
+    margin: 0 0 8px 0;
+    font-size: 16px;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #ccc;
+    margin: 8px 0;
+}
+
+.bar {
+    margin: 4px 0;
+}
+
+select, input {
+    font-size: 13px;
+}
+
+button {
+    font-size: 12px;
+    padding: 1px 6px;
+    cursor: pointer;
+}
+
+fieldset {
+    margin: 0 0 10px 0;
+    border: 1px solid #bbb;
+    padding: 6px 8px;
+}
+
+legend {
+    font-size: 12px;
+    color: #333;
+    padding: 0 4px;
+}
+
+.main-table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.col-tree {
+    width: 57%;
+    vertical-align: top;
+    padding-right: 10px;
+}
+
+.col-side {
+    width: 43%;
+    vertical-align: top;
+}
+
+ul.tree, ul.tree ul {
+    list-style: none;
+    padding-left: 18px;
+    margin: 2px 0;
+}
+
+ul.tree {
+    padding-left: 0;
+}
+
+ul.tree li {
+    margin: 2px 0;
+}
+
+.expr {
+    font-family: Consolas, "Courier New", monospace;
+    color: #0044cc;
+    cursor: pointer;
+    text-decoration: underline;
+    word-break: break-all;
+}
+
+.expr.selected {
+    background: #ffe680;
+    color: #000;
+}
+
+.node-btns {
+    margin-left: 6px;
+    white-space: nowrap;
+}
+
+.node-btns button {
+    font-size: 11px;
+    padding: 0 4px;
+    margin-right: 2px;
+}
+
+.btn-row button {
+    margin-right: 4px;
+}
+
+.data-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.data-table th, .data-table td {
+    border: 1px solid #ccc;
+    padding: 2px 5px;
+    text-align: left;
+    font-weight: normal;
+    word-break: break-all;
+    vertical-align: top;
+}
+
+.flat-list {
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    border: 1px solid #ccc;
+    background: #fafafa;
+    height: 160px;
+    overflow: auto;
+    padding: 3px 5px;
+}
+
+#msg {
+    color: #b00000;
+    margin-left: 10px;
+}
+
+#node-info {
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    word-break: break-all;
+    margin-bottom: 6px;
+}

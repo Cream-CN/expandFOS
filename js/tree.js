@@ -95,8 +95,14 @@ function get_bound(node) {
     return next ? next.expr : undefined;
 }
 
-function generate_fs(node, notation, bound) {
-    var i = node.fs_state ? node.fs_state.index + 1 : 0;
+function resolve_fs(notation, variant) {
+    if (variant && notation.FS_equiv && notation.FS_equiv[variant]) return notation.FS_equiv[variant];
+    if (variant && variant === 'FS') return notation.FS;
+    return notation.FS;
+}
+
+function generate_fs(node, notation, fs, bound, variant) {
+    var i = node.fs_state && node.fs_state.variant === variant ? node.fs_state.index + 1 : 0;
     var reject = 0;
     var start_time = new Date().getTime();
     while (true) {
@@ -108,9 +114,9 @@ function generate_fs(node, notation, bound) {
             err.name = 'FsTrialError';
             throw err;
         }
-        var res = notation.FS(node.expr, i);
+        var res = fs(node.expr, i);
         if (bound === undefined || notation.compare(res, bound) > 0) {
-            node.fs_state = { index: i };
+            node.fs_state = { index: i, variant: variant };
             return res;
         }
         i++;
@@ -118,13 +124,13 @@ function generate_fs(node, notation, bound) {
     }
 }
 
-function expand_single(node, notation, as_sibling) {
+function expand_single(node, notation, fs, variant, as_sibling) {
     var bound = get_bound(node);
     var result_expr;
     if (notation.is_limit(node.expr)) {
-        result_expr = generate_fs(node, notation, bound);
+        result_expr = generate_fs(node, notation, fs, bound, variant);
     } else {
-        result_expr = notation.FS(node.expr, 0);
+        result_expr = fs(node.expr, 0);
         if (notation.compare(result_expr, node.expr) >= 0) return undefined;
         if (bound !== undefined && notation.compare(result_expr, bound) <= 0) {
             if (notation.compare(result_expr, bound) === 0) {
@@ -143,35 +149,38 @@ function expand_single(node, notation, as_sibling) {
     return { node: new_node, fresh: true };
 }
 
-function expand_tier_impl(node, notation, tier, as_sibling) {
+function expand_tier_impl(node, notation, fs, variant, tier, as_sibling) {
     var inserted_as_sibling = as_sibling && node.children.length === 0;
-    var step = expand_single(node, notation, inserted_as_sibling);
+    var step = expand_single(node, notation, fs, variant, inserted_as_sibling);
     if (!step) return undefined;
     var new_node = step.node;
     if (step.fresh && tier > 0) {
         var next_as_sibling = inserted_as_sibling || node.children.length === 1;
-        expand_tier_impl(new_node, notation, tier, next_as_sibling);
+        expand_tier_impl(new_node, notation, fs, variant, tier, next_as_sibling);
         if (tier > 1) {
             if (new_node.children.length > 0) {
-                expand_tier_impl(new_node.children[new_node.children.length - 1], notation, tier - 1, true);
+                expand_tier_impl(new_node.children[new_node.children.length - 1], notation, fs, variant, tier - 1, true);
             } else {
-                expand_tier_impl(new_node, notation, tier - 1, false);
+                expand_tier_impl(new_node, notation, fs, variant, tier - 1, false);
             }
         }
     }
     return new_node;
 }
 
-function expand_item(node, notation, tier) {
+function expand_item(node, notation, tier, variant) {
+    var v = variant || '';
+    var fs = resolve_fs(notation, v);
     var t = tier || 0;
     var parent = node.parent;
     var is_last = parent && parent.children.length > 0 &&
-        parent.children[parent.children.length - 1].index === node.index;
+        parent.children[parent.children.length - 1] === node;
     var as_sibling = !!(parent && parent.parent && is_last && node.children.length === 0);
-    return expand_tier_impl(node, notation, t, as_sibling);
+    return expand_tier_impl(node, notation, fs, v, t, as_sibling);
 }
 
-function check_is_standard(expr, notation) {
+function check_is_standard(expr, notation, variant) {
+    var fs = resolve_fs(notation, variant || '');
     var upper;
     var upper_i = 0;
     var initial = notation.init();
@@ -185,7 +194,7 @@ function check_is_standard(expr, notation) {
     while (true) {
         if (upper_i > TREE_MAX_FIND_FS) return false;
         if (upper_i > 0 && !notation.is_limit(upper)) return false;
-        var cur = notation.FS(upper, upper_i);
+        var cur = fs(upper, upper_i);
         var c = notation.compare(cur, expr);
         upper_i++;
         if (c === 0) return true;

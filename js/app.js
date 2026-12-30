@@ -95,7 +95,7 @@
         if (!node) return;
         selected = node;
         try {
-            var child = expand_item(node, cur, tier);
+            var child = expand_item(node, cur, tier, variant_sel.value);
             if (child) selected = child;
             setMsg(child ? '' : '展不动了：没有落在下一项之上的新项');
         } catch (e) {
@@ -291,7 +291,7 @@
     $('btn-node-std').onclick = function () {
         if (!selected) return;
         var t0 = new Date().getTime();
-        var ok = check_is_standard(selected.expr, cur);
+        var ok = check_is_standard(selected.expr, cur, variant_sel.value);
         setMsg('标准性检查: ' + (ok ? '标准' : '非标准或超出检查上限') + ' (' + (new Date().getTime() - t0) + 'ms)');
     };
     $('btn-node-del').onclick = function () {

@@ -431,15 +431,23 @@
     const lastCol = out[targetIdx];
     const positions = positionKeysOfCol(lastCol, "p");
     if (positions.length === 0) return predecessorPP(a, cfg);
-    const topPos = positions[positions.length - 1];
-    const topItems = lastCol.filter((it) => it.a === topPos.a && it.b === topPos.b);
-    const rawVTop = positionValueON(topItems);
-    const vTopLim = rawVTop.isLimit() ? rawVTop : new ON(rawVTop.terms.filter((t) => !t.e.isZero()).map((t) => ({ ...t })));
-    if (!vTopLim.isLimit()) return predecessorPP(a, cfg);
+    let targetPos = null;
+    let targetValue = null;
+    for (const pos of positions) {
+      const items = lastCol.filter((it) => it.a === pos.a && it.b === pos.b);
+      const raw = positionValueON(items);
+      const lim = raw.isLimit() ? raw : new ON(raw.terms.filter((t) => !t.e.isZero()).map((t) => ({ ...t })));
+      if (lim.isLimit()) {
+        targetPos = pos;
+        targetValue = lim;
+        break;
+      }
+    }
+    if (!targetPos || !targetValue) return predecessorPP(a, cfg);
     const cfgOffset = (cfg.is0312 ? 2 : 0) + (cfg.u ? 4 : 0) + (cfg.s ? 8 : 0) + (cfg.m ? 16 : 0);
-    const rebuilt = itemsAtPosFromON(fsOrdinal(vTopLim, index + cfgOffset), topPos.a, topPos.b);
+    const rebuilt = itemsAtPosFromON(fsOrdinal(targetValue, index + cfgOffset), targetPos.a, targetPos.b);
     if (rebuilt.length === 0) return predecessorPP(a, cfg);
-    out[targetIdx] = [...lastCol.filter((it) => !(it.a === topPos.a && it.b === topPos.b)).map(cloneItem), ...rebuilt];
+    out[targetIdx] = [...lastCol.filter((it) => !(it.a === targetPos.a && it.b === targetPos.b)).map(cloneItem), ...rebuilt];
     sortColumnInPlace(out[targetIdx], "p");
     return out;
   }
@@ -461,12 +469,7 @@
     return 0;
   }
   function fsPPForward(a, index, cfg) {
-    const i = Math.max(0, Math.floor(index));
-    if (a === "Limit") return infinityFSFor(cfg, i);
-    if (!isLimitPP(a, cfg)) return predecessorPP(a, cfg);
-    const firstCol = a.findIndex((c) => c.length > 0);
-    if (firstCol < 0) return predecessorPP(a, cfg);
-    return fallbackStructPP(a, i, cfg, firstCol);
+    return fsPP(a, index, cfg);
   }
   function createPPNotation(cfg, categoryId, forwardCompare = false) {
     const fsBound = (a, i) => forwardCompare ? fsPPForward(a, i, cfg) : fsPP(a, i, cfg);

@@ -679,14 +679,22 @@
     const lastCol = out[out.length - 1];
     const positions = positionKeysH(lastCol);
     if (positions.length === 0) return predecessorHP(a);
-    const topPos = positions[positions.length - 1];
-    const topItems = lastCol.filter((it) => it.a === topPos.a && it.b === topPos.b);
-    const rawVTop = positionValueONHP(topItems);
-    const vTopLim = rawVTop.isLimit() ? rawVTop : new ON(rawVTop.terms.filter((t) => !t.e.isZero()).map((t) => ({ ...t })));
-    if (!vTopLim.isLimit()) return predecessorHP(a);
-    const rebuilt = itemsAtPosHP(fsOrdinal(vTopLim, index), topPos.a, topPos.b);
+    let targetPos = null;
+    let targetValue = null;
+    for (const pos of positions) {
+      const items = lastCol.filter((it) => it.a === pos.a && it.b === pos.b);
+      const raw = positionValueONHP(items);
+      const lim = raw.isLimit() ? raw : new ON(raw.terms.filter((t) => !t.e.isZero()).map((t) => ({ ...t })));
+      if (lim.isLimit()) {
+        targetPos = pos;
+        targetValue = lim;
+        break;
+      }
+    }
+    if (!targetPos || !targetValue) return predecessorHP(a);
+    const rebuilt = itemsAtPosHP(fsOrdinal(targetValue, index), targetPos.a, targetPos.b);
     if (rebuilt.length === 0) return predecessorHP(a);
-    out[out.length - 1] = [...lastCol.filter((it) => !(it.a === topPos.a && it.b === topPos.b)).map(cloneItem), ...rebuilt];
+    out[out.length - 1] = [...lastCol.filter((it) => !(it.a === targetPos.a && it.b === targetPos.b)).map(cloneItem), ...rebuilt];
     sortColumnInPlace(out[out.length - 1], "h");
     return out;
   }

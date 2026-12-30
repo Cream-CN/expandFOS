@@ -52,7 +52,28 @@ function remove_node(node) {
 }
 
 function array_pos(node) {
-    return node.index - node.parent.children[0].index;
+    return node.parent.children.indexOf(node);
+}
+
+function refresh_paths(node) {
+    var p = node.parent;
+    node.path = p ? (p.path ? p.path + ',' + node.index : '' + node.index) : '';
+    for (var i = 0; i < node.children.length; i++) refresh_paths(node.children[i]);
+}
+
+function adopt_bound_as_child(node, next, result_expr, notation) {
+    if (node.children.length > 0) return undefined;
+    if (notation.compare(next.expr, result_expr) !== 0) return undefined;
+    var old_parent = next.parent;
+    if (!old_parent) return undefined;
+    var pos = old_parent.children.indexOf(next);
+    if (pos < 0) return undefined;
+    old_parent.children.splice(pos, 1);
+    next.parent = node;
+    next.index = (node.children.length > 0 ? node.children[0].index : 1) - 1;
+    node.children.unshift(next);
+    refresh_paths(next);
+    return next;
 }
 
 function next_sibling(node, skip) {
@@ -105,16 +126,30 @@ function expand_single(node, notation, as_sibling) {
     } else {
         result_expr = notation.FS(node.expr, 0);
         if (notation.compare(result_expr, node.expr) >= 0) return undefined;
-        if (bound !== undefined && notation.compare(result_expr, bound) <= 0) return undefined;
+        if (bound !== undefined && notation.compare(result_expr, bound) <= 0) {
+            if (notation.compare(result_expr, bound) === 0) {
+                var next = find_next(node, 0);
+                if (next) {
+                    var adopted = adopt_bound_as_child(node, next, result_expr, notation);
+                    if (adopted) return { node: adopted, fresh: false };
+                }
+            }
+            return undefined;
+        }
     }
-    return as_sibling ? append_sibling(node, result_expr) : prepend_child(node, result_expr);
+    var new_node = as_sibling && node.children.length === 0
+        ? append_sibling(node, result_expr)
+        : prepend_child(node, result_expr);
+    return { node: new_node, fresh: true };
 }
 
 function expand_tier_impl(node, notation, tier, as_sibling) {
-    var new_node = expand_single(node, notation, as_sibling);
-    if (!new_node) return undefined;
-    if (tier > 0) {
-        var next_as_sibling = as_sibling || node.children.length === 1;
+    var inserted_as_sibling = as_sibling && node.children.length === 0;
+    var step = expand_single(node, notation, inserted_as_sibling);
+    if (!step) return undefined;
+    var new_node = step.node;
+    if (step.fresh && tier > 0) {
+        var next_as_sibling = inserted_as_sibling || node.children.length === 1;
         expand_tier_impl(new_node, notation, tier, next_as_sibling);
         if (tier > 1) {
             if (new_node.children.length > 0) {
@@ -132,7 +167,7 @@ function expand_item(node, notation, tier) {
     var parent = node.parent;
     var is_last = parent && parent.children.length > 0 &&
         parent.children[parent.children.length - 1].index === node.index;
-    var as_sibling = !!(parent && parent.parent && is_last);
+    var as_sibling = !!(parent && parent.parent && is_last && node.children.length === 0);
     return expand_tier_impl(node, notation, t, as_sibling);
 }
 

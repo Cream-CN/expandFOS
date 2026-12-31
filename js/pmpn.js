@@ -230,6 +230,71 @@
         if (a === 'Limit' || b === 'Limit') return a === b ? 0 : a === 'Limit' ? 1 : -1;
         return O.cmpON(rootValON(a, order), rootValON(b, order));
     }
+
+    // 知乎《pPMPN》原文规定的比较：位按阶数（c）从小到大比较同阶数值之和，
+    // 列按位序型从小到大比较各个位；根序列只规定列数少者小，并分别提供末列优先/首列优先两种顺序。
+    function articlePosKey(it, kind) {
+        return kind === 'h' ? [it.a, it.b] : [it.b, it.a];
+    }
+    function cmpPair(x, y) {
+        if (x[0] !== y[0]) return x[0] < y[0] ? -1 : 1;
+        if (x[1] !== y[1]) return x[1] < y[1] ? -1 : 1;
+        return 0;
+    }
+    function articlePosCompare(colA, colB, key, kind) {
+        var maxC = 0, i, it, k;
+        for (i = 0; i < colA.length; i++) if (cmpPair(articlePosKey(colA[i], kind), key) === 0) maxC = Math.max(maxC, colA[i].c + 1);
+        for (i = 0; i < colB.length; i++) if (cmpPair(articlePosKey(colB[i], kind), key) === 0) maxC = Math.max(maxC, colB[i].c + 1);
+        for (var c = 0; c < maxC; c++) {
+            var sa = 0, sb = 0;
+            for (i = 0; i < colA.length; i++) {
+                it = colA[i];
+                if (it.c === c && cmpPair(articlePosKey(it, kind), key) === 0) sa += it.v;
+            }
+            for (i = 0; i < colB.length; i++) {
+                it = colB[i];
+                if (it.c === c && cmpPair(articlePosKey(it, kind), key) === 0) sb += it.v;
+            }
+            if (sa !== sb) return sa < sb ? -1 : 1;
+        }
+        return 0;
+    }
+    function articleColCompare(a, b, kind) {
+        var keys = {}, list = [], i, key, t;
+        function add(col) {
+            for (var j = 0; j < col.length; j++) {
+                var p = articlePosKey(col[j], kind);
+                var id = p[0] + ',' + p[1];
+                if (!keys[id]) { keys[id] = p; list.push(p); }
+            }
+        }
+        add(a); add(b);
+        list.sort(cmpPair);
+        for (i = 0; i < list.length; i++) {
+            t = articlePosCompare(a, b, list[i], kind);
+            if (t !== 0) return t;
+        }
+        return 0;
+    }
+    function articleExprCompare(a, b, kind, forward) {
+        if (a === 'Limit' || b === 'Limit') return a === b ? 0 : a === 'Limit' ? 1 : -1;
+        if (a.length !== b.length) return a.length < b.length ? -1 : 1;
+        for (var k = 0; k < a.length; k++) {
+            var ia = forward ? k : a.length - 1 - k;
+            var ib = forward ? k : b.length - 1 - k;
+            var t = articleColCompare(a[ia], b[ib], kind);
+            if (t !== 0) return t;
+        }
+        return 0;
+    }
+    function articleCompare(e1, e2, kind, forward) {
+        kind = kind || 'p';
+        var a = typeof e1 === 'string' ? parsePMP(e1, kind) : e1;
+        var b = typeof e2 === 'string' ? parsePMP(e2, kind) : e2;
+        if (a === 'Limit' || b === 'Limit') return a === b ? 0 : a === 'Limit' ? 1 : -1;
+        return articleExprCompare(a, b, kind, !!forward);
+    }
+
     function infinityPP(cfg, k) {
         var root = [[]];
         if (k <= 0) return root;
@@ -374,6 +439,8 @@
         rootValON: rootValON,
         canonON: canonON,
         compareVal: compareVal,
+        articleCompare: articleCompare,
+        articleColCompare: articleColCompare,
         createPP: createPP,
         createHP: createHP,
         makePP: makePP,
